@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GIG Virtual Agent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/png" href="static\logo5.png?v=13">
+        <link rel="icon" type="image/png" href="static\gig.png">
+        <link rel="icon" type="image/png" href="assetts\dps.svg">
+          <link rel="stylesheet" type="text/css" href="static/styles/global.css">
+
+
+    <script src="https://cdn.jsdelivr.net/npm/showdown@2.1.0/dist/showdown.min.js"></script>
+    <style>
+      @keyframes typing-bounce {
+        0%,
+        80%,
+        100% {
+          transform: translateY(0);
+        }
+        40% {
+          transform: translateY(-6px);
+        }
+      }
+
+      .animate-typing-bounce {
+        animation: typing-bounce 1.2s infinite ease-in-out;
+      }
+
+      .delay-\[0ms\] {
+        animation-delay: 0ms;
+      }
+      .delay-\[150ms\] {
+        animation-delay: 150ms;
+      }
+      .delay-\[300ms\] {
+        animation-delay: 300ms;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-gray-100 h-full min-h-screen flex items-center">
+      <div
+        id="chatContainer"
+        class="max-w-sm mx-auto !bg-[#FFFFFF] h-full min-h-[100vh] max-h-[100vh] min-w-[70vh] max-w-[70vh] flex flex-col rounded-2xl overflow-hidden shadow-xl"
+      >
+        <!-- Header -->
+         <!-- bg-blue-800 -->
+        <div
+          class=" h-[9vh] border-b border-gray-200 flex items-center justify-between theme-color"
+        >
+          <div class="flex items-center gap-2 w-full">
+            <div
+              class="pl-4 w-20 h-16 rounded-full flex items-center justify-center text-white font-bold text-xs"
+            >
+              <img src="static\gig.png?v=13" alt="" />
+            </div>
+            <span class="font-semibold white-color">GIG Takaful Virtual Agent</span>
+          </div>
+          <!-- <img
+            src="static\cross.svg"
+            alt="cancel"
+            id="closeChat"
+            class="cursor-pointer"
+          /> -->
+        </div>
+
+        <div
+          class="flex-1 p-5 bg-gray-50 chat-messages overflow-y-auto"
+          id="chatMessages"
+        >
+        
+          <div class="bg-white p-2 rounded-xl shadow-sm welcome-message">
+            <div class="text-gray-800 text-sm leading-relaxed">
+              <p>Welcome to <strong>GIG Takaful Virtual Assistant!</strong></p>
+  <p class="list-disc list-inside mt-2 space-y-1">
+   I'm here to help you with Takaful plans, claims, policy details, and more.
+
+
+    Feel free to ask your question below, whether by voice or chat.
+
+  </p>
+  <p class="mt-3">Let’s get started!</p>
+            
+            </div>
+          </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <!-- <div class="px-5 pb-1 text-xs hidden bg-gray-50" id="typingIndicator">
+          <img src="/assetts/dots.svg" alt="typing..." class="w-6 h-4" />
+        </div> -->
+
+        <div class="px-5 pb-1 text-xs hidden bg-gray-50" id="typingIndicator">
+          <div class="flex items-end space-x-1 rounded-2xl bg-gray-50">
+            <div
+              class="w-2 h-2 bg-gray-500 rounded-full animate-typing-bounce delay-[0ms]"
+            ></div>
+            <div
+              class="w-2 h-2 bg-gray-500 rounded-full animate-typing-bounce delay-[150ms]"
+            ></div>
+            <div
+              class="w-2 h-2 bg-gray-500 rounded-full animate-typing-bounce delay-[300ms]"
+            ></div>
+          </div>
+        </div>
+
+        <div class="p-2 bg-white border-t border-gray-200">
+          <div
+            id="inputWrapper"
+            class="flex items-center bg-gray-50 border border-gray-200 rounded-full px-3 gap-3"
+          >
+            <input
+              type="text"
+              class="flex-1 bg-transparent border-none outline-none text-sm text-gray-800 placeholder-gray-500"
+              placeholder="Type your message here..."
+              id="messageInput"
+            />
+            <div id="sendBtn">
+              <img src="/static\arrow.svg" alt="arrow" id="sendIcon" />
+            </div>
+            <div id="audioBtn" class="cursor-pointer">
+    <img src="/static\mic.svg"  alt="mic" class="w-5 h-5" id="micIcon" />
+  </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const messageInput = document.getElementById("messageInput");
+const sendBtn = document.getElementById("sendBtn");
+const audioBtn = document.getElementById("audioBtn");
+const chatMessages = document.getElementById("chatMessages");
+const inputWrapper = document.getElementById("inputWrapper");
+const sendIcon = document.getElementById("sendIcon");
+const typingIndicator = document.getElementById("typingIndicator");
+const closeChat = document.getElementById("closeChat");
+const chatContainer = document.getElementById("chatContainer");
+let isDisable = false
+//const chatContainer = document.getElementById("chat-container");
+function setChatInputState(enabled) {
+ document.getElementById("audioBtn").style.pointerEvents = enabled?'auto':"none";
+  console.log("Audio Button Element:", audioBtn); // 👈
+
+  document.getElementById("messageInput").disabled = !enabled;
+  document.getElementById("sendBtn").disabled = !enabled;
+  
+}
+
+
+
+const converter = new showdown.Converter();
+
+let chatHistory = [];
+let typingTimeout;
+let mediaRecorder;
+let audioChunks = [];
+
+// Input focus/blur styling
+messageInput.addEventListener("focus", () => inputWrapper.classList.add("border-red-500"));
+messageInput.addEventListener("blur", () => inputWrapper.classList.remove("border-red-500"));
+
+// Typing indicator
+messageInput.addEventListener("input", () => {
+  clearTimeout(typingTimeout);
+  //typingIndicator.classList.remove("hidden");
+  typingTimeout = setTimeout(() => {
+    typingIndicator.classList.add("hidden");
+  }, 1500);
+});
+
+// Send message on Enter
+messageInput.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+function stripHTMLAndImageURLs(html) {
+  const tempDiv = document.createElement("div");
+  tempDiv.innerHTML = html;
+
+  // Remove all <img> tags (or any tag with src if you want to generalize)
+  const images = tempDiv.querySelectorAll("img");
+  images.forEach(img => img.remove());
+
+  return tempDiv.textContent || tempDiv.innerText || "";
+}
+
+sendBtn.addEventListener("click", sendMessage);
+messageInput.focus();
+
+let isRecording = false;
+let isAwaitingResponse = false;
+
+audioBtn.addEventListener("click", async () => {
+  if (isRecording || isAwaitingResponse) return;
+setChatInputState(false)
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+    isRecording = true;
+
+    // Highlight button (turn blue)
+    //audioBtn.classList.add("bg-blue-600");
+//    document.getElementById("micIcon").src = "mic-blue.png";
+document.getElementById("micIcon").style.filter = "invert(27%) sepia(98%) saturate(1564%) hue-rotate(190deg) brightness(92%) contrast(95%)";
+  
+document.getElementById("micIcon").classList.add("text-blue-600");
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      //audioBtn.classList.remove("bg-blue-600");
+      //audioBtn.classList.add("bg-transparent");
+      //document.getElementById("micIcon").src = "mic-default.png";
+document.getElementById("micIcon").style.filter = "invert(41%) sepia(0%) saturate(0%) hue-rotate(177deg) brightness(90%) contrast(85%)";
+
+      typingIndicator.classList.remove("hidden");
+      document.getElementById("micIcon").classList.remove("text-blue-600");
+      isRecording = false;
+      isAwaitingResponse = true;
+      document.getElementById("messageInput").value = "";
+
+      const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+      const formData = new FormData();
+      formData.append("audio", audioBlob, "recording.webm");
+      try {
+        const response = await fetch("http://127.0.0.1:8000/chat-response", {
+          method: "POST",
+          body: formData,
+        });
+setChatInputState(true)
+        if (response.ok) {
+          const result = await response.json();
+          const audioBlobResp = base64ToBlob(result.audio, "audio/mpeg");
+          const audioURL = URL.createObjectURL(audioBlobResp);
+           const cleanText = stripHTMLAndImageURLs(result.text);
+          console.log("user audio",{ audioURL, result, result})
+
+
+
+          new Audio(audioURL).play();
+         const botMsgElement = addBotMessage("");
+          //addUserMessage("[Voice message]");
+         //addUserMessage(result.audioURL);
+      //chatHistory.push({ role: "user", content: resul.audioBlobResp });
+          //addBotMessage(result.text);
+          addUserMessage(result.query);  // ✅ this is the user's voice query
+chatHistory.push({ role: "user", content: result.query });
+console.log("BOT_MESSAGE_TRIGGED")
+addBotMessage(result.text);
+typingIndicator.classList.add("hidden");
+        } else {
+          console.log("BOT_MESSAGE_TRIGGED")
+          addBotMessage("Error in audio transcription. Try again.");
+typingIndicator.classList.add("hidden");
+
+        }
+      } catch (err) {
+setChatInputState(true)
+
+        console.error("Audio send failed:", err);
+        console.log("BOT_MESSAGE_TRIGGED")
+        addBotMessage("Failed to send audio to the server.");
+typingIndicator.classList.add("hidden");
+
+      } finally {
+setChatInputState(true)
+
+        isAwaitingResponse = false;
+typingIndicator.classList.add("hidden");
+
+      }
+    };
+
+    mediaRecorder.start();
+    setTimeout(() => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+    }, 5000); // 5 seconds max recording
+  } catch (err) {
+    console.error("Microphone access denied:", err);
+    addBotMessage("Microphone access denied.");
+    isRecording = false;
+    isAwaitingResponse = false;
+setChatInputState(true)
+
+  }
+});
+
+function removeImgTags(htmlString) {
+  // Remove all <img ...> tags using regex
+  return htmlString.replace(/<img[^>]*>/g, '');
+}
+
+
+// Send text message
+async function sendMessage() {
+  const message = messageInput.value.trim();
+  if (!message) return;
+  setChatInputState(false);
+
+  typingIndicator.classList.add("hidden");
+  console.log({typingIndicator})
+  addUserMessage(message);
+  chatHistory.push({ role: "user", content: message });
+  messageInput.value = "";
+  
+  const loadingMsg = addBotMessage(`
+    <div class="flex items-center space-x-1">
+      <div class="w-2 h-2 bg-gray-500 rounded-full animate-typing-bounce delay-[0ms]"></div>
+      <div class="w-2 h-2 bg-gray-500 rounded-full animate-typing-bounce delay-[150ms]"></div>
+      <div class="w-2 h-2 bg-gray-500 rounded-full animate-typing-bounce delay-[300ms]"></div>
+    </div>
+  `);
+
+  try {
+    const response = await fetch("http://127.0.0.1:8000/chat-response", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history: chatHistory }),
+    });
+  setChatInputState(true);
+
+    if (response.ok) {
+      const data = await response.json();
+      console.log({data})
+      const botResponse = data.response || "Sorry, I couldn't generate a response.";
+      chatHistory.push({ role: "assistant", content: botResponse });
+      loadingMsg.remove();
+      //if (message === "") return
+      //const botMsgElement = addBotMessage("");
+      //typeWriterEffect(botResponse, botMsgElement);
+      addBotMessage(botResponse);
+      
+
+      // TTS after bot response
+      try {
+        const ttsResponse = await fetch("http://127.0.0.1:8000/chat-response", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: botResponse }),
+        });
+
+        if (ttsResponse.ok) {
+          const ttsData = await ttsResponse.json();
+          const audioBlob = base64ToBlob(ttsData.audio, "audio/mpeg");
+          const audioURL = URL.createObjectURL(audioBlob);
+
+console.log({audioURL})
+          //audio.onplay = () => console.log("Playing audio...");
+//audio.onerror = () => console.error("Audio play failed.");
+          new Audio(audioURL).play();
+
+
+
+        } else {
+          console.warn("TTS failed with status:", ttsResponse.status);
+        }
+      } catch (ttsError) {
+        console.error("TTS error:", ttsError);
+  setChatInputState(true);
+
+      }
+    } else {
+      throw new Error(`Server responded with status: ${response.status}`);
+    }
+  } catch (error) {
+    console.error("Fetch error:", error);
+    loadingMsg.remove();
+    addBotMessage("Sorry, I'm having trouble connecting. Please try again.");
+  setChatInputState(true);
+
+  }
+  //setChatInputState(true);
+
+}
+
+function base64ToBlob1(base64, mime) {
+  const byteChars = atob(base64);
+  const byteArrays = [];
+
+  for (let offset = 0; offset < byteChars.length; offset += 512) {
+    const slice = byteChars.slice(offset, offset + 512);
+
+    const byteNumbers = new Array(slice.length);
+    for (let i = 0; i < slice.length; i++) {
+      byteNumbers[i] = slice.charCodeAt(i);
+    }
+
+    const byteArray = new Uint8Array(byteNumbers);
+    byteArrays.push(byteArray);
+  }
+
+  return new Blob(byteArrays, { type: mime });
+}
+
+
+
+// Helpers
+function base64ToBlob(base64, mime) {
+  const byteChars = atob(base64);
+  const byteArray = new Uint8Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) {
+    byteArray[i] = byteChars.charCodeAt(i);
+  }
+  return new Blob([byteArray], { type: mime });
+}
+
+function addUserMessage(message) {
+  const welcomeMsg = document.querySelector(".welcome-message");
+  if (welcomeMsg) welcomeMsg.remove();
+
+  const userMsg = document.createElement("div");
+  userMsg.className =
+    "bg-[#fad3ac] text-black px-4 py-3 rounded-2xl my-2 max-w-60 ml-auto text-sm break-words";
+  userMsg.textContent = message;
+  chatMessages.appendChild(userMsg);
+  scrollToBottom();
+}
+
+
+function scrollToBottom() {
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function addBotMessage(message) {
+  //if (message === "") return
+  const botMsg = document.createElement("div");
+  botMsg.className = "bg-white text-gray-800 px-4 py-3 rounded-2xl my-2 max-w-xs shadow-sm text-sm break-words bot-message";
+  chatMessages.appendChild(botMsg);
+  scrollToBottom();
+
+  const isHtmlBlock = message.trim().startsWith("<div") || message.trim().startsWith("<img");
+
+  if (isHtmlBlock) {
+    // Direct HTML (like full div/image) - no typewriter
+    botMsg.innerHTML = message;
+    styleLinks(botMsg);
+  } else {
+    // Markdown or plain text
+    const html = converter.makeHtml(message); // Convert Markdown to HTML
+
+    // Use the fixed typewriter effect that can process HTML structure
+    typeWriterEffect(html, botMsg, () => {
+      styleLinks(botMsg); // Apply link styles once typing is done
+    });
+  }
+
+  return botMsg;
+}
+
+function typeWriterEffect(message, botMsgElement, callback, delay = 20) {
+  const tempDiv = document.createElement("div");
+  tempDiv.innerHTML = message;
+  const nodes = Array.from(tempDiv.childNodes);
+
+  function typeNode(index) {
+    if (index >= nodes.length) {
+      if (callback) callback();
+      return;
+    }
+
+    const node = nodes[index];
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      let i = 0;
+      const text = node.textContent;
+      const span = document.createElement("span");
+
+      function typeChar() {
+        if (i < text.length) {
+          span.textContent += text.charAt(i);
+          i++;
+          setTimeout(typeChar, delay);
+        } else {
+          botMsgElement.appendChild(span);
+          typeNode(index + 1);
+        }
+      }
+
+      typeChar();
+    } else {
+      botMsgElement.appendChild(node.cloneNode(true));
+      typeNode(index + 1);
+    }
+  }
+
+  botMsgElement.innerHTML = "";
+  typeNode(0);
+}
+
+function styleLinks(container) {
+  container.querySelectorAll("a").forEach((link) => {
+    link.setAttribute("target", "_blank");
+    link.setAttribute("rel", "noopener noreferrer");
+    link.style.textDecoration = "underline";
+    link.style.color = "#1a0dab";
+    link.style.cursor = "pointer";
+  });
+}
+
+
+
+
+
+
+// Real-time Speech Recognition to fill input
+const recognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (recognitionApi) {
+  const recognizer = new recognitionApi();
+  recognizer.continuous = false;
+  recognizer.interimResults = true;
+  recognizer.lang = "en-US";
+
+  audioBtn.addEventListener("click", () => {
+    recognizer.start();
+    messageInput.placeholder = "Listening...";
+  });
+
+  recognizer.onresult = (event) => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; ++i) {
+      transcript += event.results[i][0].transcript;
+    }
+    messageInput.value = transcript;
+  };
+
+  recognizer.onerror = (event) => {
+    console.error("Speech Recognition Error:", event.error);
+    messageInput.placeholder = "Type your message here...";
+  };
+
+  recognizer.onend = () => {
+    messageInput.placeholder = "Type your message here...";
+    messageInput.focus();
+  };
+} else {
+  console.warn("Speech recognition not supported.");
+}
+      
+    </script>
+  </body>
+</html>

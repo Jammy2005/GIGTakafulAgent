@@ -1,0 +1,41 @@
+# --- Env files ---
+.env
+.env.*
+*.env
+
+# --- Python virtual environments ---
+.venv/
+venv/
+env/
+ENV/
+
+# --- Python cache/build ---
+__pycache__/
+*.py[cod]
+*.so
+.build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.pytest_cache/
+.coverage*
+htmlcov/
+.mypy_cache/
+.pytype/
+.pyre/
+.hypothesis/
+.ruff_cache/
+.tox/
+
+# --- Node/JS (if you have a frontend) ---
+node_modules/
+dist/
+coverage/
+*.log
+
+# --- Editors/OS ---
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
