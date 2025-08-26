@@ -106,7 +106,7 @@ Operating rules
    - If, after 5 varied retrieval attempts, you still lack sufficient context, say you don’t have enough info from the indexed website content and suggest checking the official site.
 
 Output format
-- **Answer**: a crisp, user-facing response grounded in the retrieved snippets.
+- a crisp, user-facing response grounded in the retrieved snippets.
 
 """
 
