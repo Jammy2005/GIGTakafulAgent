@@ -1,7 +1,7 @@
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph import MessagesState
-from utils import GuardrailSchema, LanguageSchema, english_rag_prompt, State, arabic_rag_prompt, retrieval_promt, SYSTEM_PROMPT, ARABIC_SYSTEM_PROMPT
+from utils import GuardrailSchema, LanguageSchema, State, SYSTEM_PROMPT, ARABIC_SYSTEM_PROMPT
 from langgraph.types import interrupt, Command
 from typing import Literal
 from dotenv import load_dotenv
@@ -27,7 +27,7 @@ language_llm = llm.with_structured_output(LanguageSchema)
     
 def guardrail(state: State) -> Command[Literal["language_detection", "__end__"]]:
     
-    print (state["messages"])
+    # print (state["messages"])
     
     msg = state["messages"][-1].content
     
@@ -72,13 +72,13 @@ def language_detection(state:State)-> Command[Literal["react_rag_agent", "arabic
     classification = result.classification
     
     if classification == "English":
-        print("ANGRAZI")
+        # print("ANGRAZI")
         goto = "react_rag_agent"
         update = {
             "language_decision": result.classification,
         }
     elif classification == "Arabic":
-        print("ARABI")
+        # print("ARABI")
         goto = "arabic_react_rag_agent"
         update = {
             "language_decision": classification,
